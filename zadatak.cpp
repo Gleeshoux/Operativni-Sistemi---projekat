@@ -1,8 +1,8 @@
 // INDEKS IME PREZIME
 /**
- * Napisati konkurentni C++ program koji iz ulazne datoteke "ulaz.txt" cita red po red, obradjuje ih po navedenim komandama i potom rezultat smesta u izlazne datoteke "neparni.txt" i "parni.txt".
+ * Napisati konkurentni C++ program koji iz ulazne datoteke "ulaz.txt" cita red po red, obradjuje ih po navedenim komandama i potom rezultat smesta u izlazne datoteke "ponovo3.txt" i "ostali.txt".
  *
- * U svakoj ulaznoj datoteci su podaci podeljeni delimiterom ':', i prate
+ * U svakoj ulaznoj datoteci su podaci podeljeni delimiterom ',', i prate
  * sledeci format:
  *     1. broj: ID, unsigned int
  *     2. broj: komanda, unsigned char, odreduje sta treba raditi sa brojevima
@@ -11,31 +11,32 @@
  *
  * Ulazna datoteka je "ulaz.txt".
  *
+ * 
  * Komande koje postoje su:
- *     1) prebrojati parne brojeve na indeksima deljivim sa 3
- *     2) naci aritmeticku sredinu razlomljenih brojeva manjih od 16
- *     3) izracunati varijansu (sumu kvadrata odstupanja elemenata od srednje vrednosti deljeno sa brojem elemenata) razlomljenih brojeva
- *     4) napraviti novi niz koji sadrzi samo elemente koji su u originalnom nizu bili na indeksima sa cifrom 3 u zapisu
- *     5) elementi niza su xi vrednosti tacaka, koristiti formulu f(x) = sqrt(x) + 4 kako bi se odredile y vrednosti tacaka, napraviti novi niz koji sadrzi samo elemente koji su strogo iznad prave g(x) = 1/6*x + 3, ukoliko je y vrednost kompleksna ne dodavati je u rezultujuci niz
+ *     1) Pocevsi od nule svaki prvi razlomljeni broj dodati rezultatu a svaki drugi oduzeti
+ *     2) Naci minimum razlomljenih brojeva
+ *     3) Podrazumevati da su navedeni razlomljeni brojevi redom brojevi a,b,c,d; izracunati e gde je e = (a+2b+3b+4c) / 10 
+ *     4) odbaciti brojeve deljive sa 7
+ *     5) sortirati uzlazno razlomljene brojeve
  * 
  * U svakoj izlaznoj datoteci su podaci nakon transformacije upisani u jedan
- * red, podeljeni delimiterom ':', i prate sledeci format:
+ * red, podeljeni delimiterom ',', i prate sledeci format:
  *     1. broj: ID, neoznacen ceo broj
  *     2+. brojevi: razlomljeni broj/evi dobijen/i transformacijom na osnovu
  *                    komande
  *
  * Izlazni podaci se rasporedjuju u izlazne datoteke i to:
- *     "neparni.txt" - rezultati za unose sa neparnim ID-om
- *     "parni.txt" - rezultati za unose sa parnim ID-om
+ *     "ponovo3.txt" - rezultaati za unose sa neparnim dvocifrenim ID-om
+ *     "ostali.txt" - za sve ostale rezultate
  * 
  * Treba napraviti jednu citac nit koja ce samo citati redove iz ulaznih
  * datoteka, jednu stampac nit koja ce samo pisati izlazne podatke u izlazne
- * datoteke i 3 niti radnika koji ce transformisati ulazne podatke u izlazne.
+ * datoteke i 9 niti radnika koji ce transformisati ulazne podatke u izlazne.
  * 
  * NAPOMENE:
  * Komanda 0 nikada nece postojati u ulaznim datotekama.
  * Redove sa nepostojecim komandama napisati u datoteku "kanta.txt" tako da budu
- * ispisani id, komanda i potom polazni brojevi podeljeni delimiterom ':'.
+ * ispisani id, komanda i potom polazni brojevi podeljeni delimiterom ','.
 */
 #include <iostream>
 #include <thread>
@@ -49,7 +50,7 @@
 #include <sstream>
 
 
-#define BROJ_RADNIKA 3
+#define BROJ_RADNIKA 9
 using namespace std;
 
 typedef struct izlazni_podaci {
@@ -57,7 +58,7 @@ typedef struct izlazni_podaci {
     unsigned int id;
     unsigned char komanda;
     vector<double> NizBrojeva; 
-    int KojiFajl;  // 0-Kanta 1- neparni 2-parni
+    int KojiFajl;  // 0-Kanta 1- ponovo 2-ostali
 }iPodaci;
 
 /** Klasa koja modeluje "postansko sanduce" izmedju citaca i radnika.
@@ -122,12 +123,12 @@ private:
     condition_variable podaci_spremni;
     bool kraj;
     int br_stvaralaca_podataka;
-    // TODO dodati polja ako je potrebno
+   
 public:
     IzlazniPodaci(): kraj(false), br_stvaralaca_podataka(0){}
 
     void dodaj(T obradjeni_podaci) {
-        // TODO
+       
         unique_lock<mutex> propusnica(podaci_mx);
         IzlazniRed.push(obradjeni_podaci);
     }
@@ -184,19 +185,19 @@ private:
  *     - komanda, adresa gde ce biti upisan id komande procitan iz reda
  *   vraca: kolekciju brojeva koje radnik treba da transformise po komandi
 */
-//Dobijena funkcija gotova
+/
 vector<double> izdvoj_brojeve(const string red_datoteke, unsigned &id, unsigned char &komanda) {
     istringstream red_datoteke_tok(red_datoteke);
     vector<double> brojevi;
     string broj;
 
-    if (getline(red_datoteke_tok, broj, ':'))
+    if (getline(red_datoteke_tok, broj, ','))
         id = stoul(broj);
 
-    if (getline(red_datoteke_tok, broj, ':'))
+    if (getline(red_datoteke_tok, broj, ','))
         komanda = stoul(broj);
 
-    while (getline(red_datoteke_tok, broj, ':'))
+    while (getline(red_datoteke_tok, broj, ','))
         brojevi.push_back(stod(broj));
 
     return brojevi;
@@ -214,59 +215,47 @@ void radnik_nit(UlazniPodaci<string> &ulaz, IzlazniPodaci<struct izlazni_podaci>
     while (ulaz.preuzmi(red)) {
        iPodaci Podatak;
        Podatak.NizBrojeva=izdvoj_brojeve(red,Podatak.id,Podatak.komanda);
-       if(Podatak.id%2==0)
-       	Podatak.KojiFajl=2;
-       else if(Podatak.id%2==1)
+       if(Podatak.id%2==1 && abs(Podatak.id)>=10)
        	Podatak.KojiFajl=1;
+       else if(Podatak.id%2==0)
+       	Podatak.KojiFajl=2;
        
        
        switch(Podatak.komanda){
        
       	  case 1:
       	  {
-      		double count=0;
+      		double rezultat=0;
       		for(int i=0;i<Podatak.NizBrojeva.size();i++){
-      			if(i%3==0 && (int)Podatak.NizBrojeva[i]%2==0)
-      				count++;
+      			if(i%2==0)
+      				rezultat += Podatak.NizBrojeva[i];
+      			else
+      				rezultat -= Podatak.NizBrojeva[i];
       				
       		}
       		Podatak.NizBrojeva.clear();
-      		Podatak.NizBrojeva.push_back(count);
+      		Podatak.NizBrojeva.push_back(rezultat);
        	break;
        	}
      	  case 2:
      	  {
-     	  	double count=0;
-     	  	double AritmetickaSredina=0;
-      		for(int i=0;i<Podatak.NizBrojeva.size();i++){
-      			if(Podatak.NizBrojeva[i]<16.0 ){//&& floor(Podatak.NizBrojeva[i])!=Podatak.NizBrojeva[i] Ovaj deo je potreban da bi se proverilo da li je broj razlomljen, medjutim u test fajlu se ocigledno ne proverava to
-      				count++;
-      				AritmetickaSredina+=Podatak.NizBrojeva[i];
-      				}
+     	  	double min=Podatak.NizBrojeva[0];
+      		for(int i=1;i<Podatak.NizBrojeva.size();i++){
+      			if(Podatak.NizBrojeva[i] < min ){
+      				min=Podatak.NizBrojeva[i];
+      			}
       		}
 		Podatak.NizBrojeva.clear();
-      		Podatak.NizBrojeva.push_back(AritmetickaSredina/count);
+      		Podatak.NizBrojeva.push_back(min);
       		break;
        	}
          case 3:
          	{
-         	double count=0;
-     	  	double AritmetickaSredina=0;
-     	  	double sumaKvadrataOdstupanja=0;
-      		for(int i=0;i<Podatak.NizBrojeva.size();i++){
-      			//if(floor(Podatak.NizBrojeva[i])!=Podatak.NizBrojeva[i]){ ista prica kao i gore za razlomljene
-      				count++;
-      				AritmetickaSredina+=Podatak.NizBrojeva[i];
-      			//	}
-      		}
-      		AritmetickaSredina/=count;
-      		for(int i=0;i<Podatak.NizBrojeva.size();i++){
-      			//if(floor(Podatak.NizBrojeva[i])!=Podatak.NizBrojeva[i]){
-      				sumaKvadrataOdstupanja+=pow(Podatak.NizBrojeva[i]-AritmetickaSredina,2);
-      			//	}
-      		}
+         	double e;
+     	  	
+		e = ( Podatak.NizBrojeva[0] + 2 * Podatak.NizBrojeva[1] + 3 * Podatak.NizBrojeva[1] + 4 * Podatak.NizBrojeva[2] ) / 10 //ne koristi se nigde d, verovatno greska u postavci 
       		Podatak.NizBrojeva.clear();
-      		Podatak.NizBrojeva.push_back(sumaKvadrataOdstupanja/count);
+      		Podatak.NizBrojeva.push_back(e);
       		
        	break;
        	}
@@ -274,8 +263,7 @@ void radnik_nit(UlazniPodaci<string> &ulaz, IzlazniPodaci<struct izlazni_podaci>
        	vector<double>noviNiz;
        	string num;
        	for(int i=0;i<Podatak.NizBrojeva.size();i++){
-       		num=to_string(i);
-       		if(num.find('3')!=string::npos)
+       		if( (int)Podatak.NizBrojeva[i] % 7 == 0)
        			noviNiz.push_back(Podatak.NizBrojeva[i]);
        	
        	}
@@ -287,21 +275,16 @@ void radnik_nit(UlazniPodaci<string> &ulaz, IzlazniPodaci<struct izlazni_podaci>
 		}
          case 5:
          {
-//elementi niza su xi vrednosti tacaka, koristiti formulu f(x) = sqrt(x) + 4 kako bi se odredile y vrednosti tacaka, napraviti novi niz koji sadrzi samo elemente koji su strogo iznad prave g(x) = 1/6*x + 3, ukoliko je y vrednost kompleksna ne dodavati je u rezultujuci niz
-		vector<double>noviNiz;
-		double x,y;
-		for(int i=0;i<Podatak.NizBrojeva.size();i++){
-		x=Podatak.NizBrojeva[i];
-		if(x<0)
-			continue; //ako je x<0 onda je y cplx
-		y=sqrt(x)+4;
-			if(y>((1.0 / 6.0) * x + 3))
-				noviNiz.push_back(x);
-		}
-		Podatak.NizBrojeva.clear();
-       	for(int i=0;i<noviNiz.size();i++)
-       		Podatak.NizBrojeva.push_back(noviNiz[i]);
-       	break;
+         	double temp;
+		//bubble sort 
+		for(int i=0;i<Podatak.NizBrojeva.size()-1;i++){
+			for(int j=i+1; j<Podatak.NizBrojeva.size();i++)
+				if(Podatak.NizBrojeva[j]<Podatak.NizBrojeva[i]){
+					temp = Podatak.NizBrojeva[j];
+					Podatak.NizBrojeva[j]=Podatak.NizBrojeva[i];
+					Podatak.NizBrojeva[i]=temp;
+				}
+				
        	}
         
 	 default:
@@ -348,40 +331,6 @@ void citac_nit(UlazniPodaci<string> &ulaz) {
  * Logika stampaca - nit koja radi pisanje u izlaznu datoteku podataka dobijenih
  * od radnika
 */
-
-string RoundTo4(double x){ //test fajlovi zaokruzuju jako cudno, pa ne prolaze testovi sa to_string() zbog toga
-
-ostringstream oss;
-oss << x;
-string roundedX = oss.str();
-return roundedX;
-}
-
-string ToString(iPodaci podatak){
-  string result = to_string(podatak.id)+":";
-  string str;
-  if(podatak.KojiFajl==0)
-  	result +=to_string(podatak.komanda)+":";
-
-	if(podatak.NizBrojeva.size()){
-	str=RoundTo4(podatak.NizBrojeva[0]);
-	if(str!="0\0"){
-    	str.erase ( str.find_last_not_of('0') + 1, std::string::npos );
-	str.erase ( str.find_last_not_of('.') + 1, std::string::npos );
-	}
-        result += str;
-        }
-    for (int i = 1; i < podatak.NizBrojeva.size(); ++i) {
-    	str=RoundTo4(podatak.NizBrojeva[i]);
-    	str.erase ( str.find_last_not_of('0') + 1, std::string::npos );
-	str.erase ( str.find_last_not_of('.') + 1, std::string::npos );
-        result += ":" + str;
-    }
-    result+='\n';
- return result;
- 
-	}
-
 
 void stampac_nit(IzlazniPodaci<struct izlazni_podaci> &izlaz) {
     // TODO
