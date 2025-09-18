@@ -185,7 +185,7 @@ private:
  *     - komanda, adresa gde ce biti upisan id komande procitan iz reda
  *   vraca: kolekciju brojeva koje radnik treba da transformise po komandi
 */
-/
+
 vector<double> izdvoj_brojeve(const string red_datoteke, unsigned &id, unsigned char &komanda) {
     istringstream red_datoteke_tok(red_datoteke);
     vector<double> brojevi;
@@ -215,7 +215,7 @@ void radnik_nit(UlazniPodaci<string> &ulaz, IzlazniPodaci<struct izlazni_podaci>
     while (ulaz.preuzmi(red)) {
        iPodaci Podatak;
        Podatak.NizBrojeva=izdvoj_brojeve(red,Podatak.id,Podatak.komanda);
-       if(Podatak.id%2==1 && abs(Podatak.id)>=10)
+       if(Podatak.id%2==1 && Podatak.id>=10)
        	Podatak.KojiFajl=1;
        else if(Podatak.id%2==0)
        	Podatak.KojiFajl=2;
@@ -253,7 +253,7 @@ void radnik_nit(UlazniPodaci<string> &ulaz, IzlazniPodaci<struct izlazni_podaci>
          	{
          	double e;
      	  	
-		e = ( Podatak.NizBrojeva[0] + 2 * Podatak.NizBrojeva[1] + 3 * Podatak.NizBrojeva[1] + 4 * Podatak.NizBrojeva[2] ) / 10 //ne koristi se nigde d, verovatno greska u postavci 
+		e = ( Podatak.NizBrojeva[0] + 2 * Podatak.NizBrojeva[1] + 3 * Podatak.NizBrojeva[1] + 4 * Podatak.NizBrojeva[2] ) / 10 ; //ne koristi se nigde d, verovatno greska u postavci 
       		Podatak.NizBrojeva.clear();
       		Podatak.NizBrojeva.push_back(e);
       		
@@ -286,7 +286,7 @@ void radnik_nit(UlazniPodaci<string> &ulaz, IzlazniPodaci<struct izlazni_podaci>
 				}
 				
        	}
-        
+         }
 	 default:
 	 {
 		 Podatak.KojiFajl=0; 
@@ -327,6 +327,31 @@ void citac_nit(UlazniPodaci<string> &ulaz) {
     ulaz.objaviKraj();
 }
 
+//serijalizacija
+string ToString(iPodaci podatak){
+  string result = to_string(podatak.id)+",";
+  string str;
+  if(podatak.KojiFajl==0)
+  	result +=to_string(podatak.komanda)+",";
+
+	if(podatak.NizBrojeva.size()){
+	str=podatak.NizBrojeva[0];
+	if(str!="0\0"){
+    	str.erase ( str.find_last_not_of('0') + 1, std::string::npos );
+	str.erase ( str.find_last_not_of('.') + 1, std::string::npos );
+	}
+        result += str;
+        }
+    for (int i = 1; i < podatak.NizBrojeva.size(); ++i) {
+    	str=podatak.NizBrojeva[i];
+    	str.erase ( str.find_last_not_of('0') + 1, std::string::npos );
+	str.erase ( str.find_last_not_of('.') + 1, std::string::npos );
+        result += "," + str;
+    }
+    result+='\n';
+ return result;
+ 
+	}
 /**
  * Logika stampaca - nit koja radi pisanje u izlaznu datoteku podataka dobijenih
  * od radnika
